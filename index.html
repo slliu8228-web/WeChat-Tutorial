@@ -1,0 +1,1633 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>WeChat</title>
+
+  <!-- iOS & Android PWA Meta Tags -->
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="WeChat" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#EDEDED" />
+
+  <!-- Inline PWA Web App Manifest with Authentic Green WeChat Icon -->
+  <link rel="manifest" href="data:application/manifest+json,{&quot;name&quot;:&quot;WeChat&quot;,&quot;short_name&quot;:&quot;WeChat&quot;,&quot;start_url&quot;:&quot;.&quot;,&quot;display&quot;:&quot;standalone&quot;,&quot;background_color&quot;:&quot;#EDEDED&quot;,&quot;theme_color&quot;:&quot;#07C160&quot;,&quot;icons&quot;:[{&quot;src&quot;:&quot;data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='42' fill='%2307C160'/%3E%3Cellipse cx='78' cy='86' rx='40' ry='33' fill='%23fff'/%3E%3Cpolygon points='54,110 46,125 68,116' fill='%23fff'/%3E%3Ccircle cx='65' cy='80' r='5' fill='%2307C160'/%3E%3Ccircle cx='91' cy='80' r='5' fill='%2307C160'/%3E%3Cellipse cx='120' cy='112' rx='33' ry='27' fill='%23fff' stroke='%2307C160' stroke-width='4'/%3E%3Cpolygon points='136,133 145,146 126,137' fill='%23fff'/%3E%3Ccircle cx='110' cy='108' r='4' fill='%2307C160'/%3E%3Ccircle cx='130' cy='108' r='4' fill='%2307C160'/%3E%3C/svg%3E&quot;,&quot;sizes&quot;:&quot;192x192&quot;,&quot;type&quot;:&quot;image/svg+xml&quot;}]}" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Real Camera QR Scanner (jsQR) & QR Code Generator (qrcode-generator) -->
+  <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+
+  <style>
+    /* =====================================================================
+       AUTHENTIC iOS WECHAT (HONG KONG) DESIGN SYSTEM
+       ===================================================================== */
+    :root {
+      --wx-green: #07C160;
+      --wx-green-active: #06AD56;
+      --wx-chrome: #EDEDED;
+      --wx-bg: #F7F7F7;
+      --wx-red: #FA5151;
+      --wx-text: #181818;
+      --wx-sub: #B2B2B2;
+      --wx-divider: #E5E5E5;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang HK", "PingFang TC", "Helvetica Neue", Arial, sans-serif;
+      background-color: #EDEDED;
+      color: var(--wx-text);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Fullscreen on mobile; subtle centered iOS viewport on desktop */
+    #root-shell {
+      width: 100%;
+      height: 100dvh;
+      margin: 0 auto;
+      position: relative;
+      overflow: hidden;
+      background: #EDEDED;
+      display: flex;
+      flex-direction: column;
+    }
+
+    @media (min-width: 520px) {
+      body {
+        background-color: #111111;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      #root-shell {
+        width: 393px;
+        height: min(852px, 96dvh);
+        border-radius: 36px;
+        box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55);
+      }
+    }
+
+    /* Hide Scrollbars */
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    /* Native-feeling iOS transitions */
+    @keyframes slideInRight {
+      from { transform: translateX(28%); opacity: 0.4; }
+      to { transform: translateX(0); opacity: 1; }
+    }
+    .anim-push { animation: slideInRight 0.22s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+
+    @keyframes slideUpSheet {
+      from { transform: translateY(100%); }
+      to { transform: translateY(0); }
+    }
+    .anim-sheet { animation: slideUpSheet 0.24s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+
+    @keyframes popIn {
+      from { opacity: 0; transform: scale(0.94); }
+      to { opacity: 1; transform: scale(1); }
+    }
+    .anim-pop { animation: popIn 0.16s ease-out forwards; }
+
+    /* Glowing WeChat Scanner Beam */
+    @keyframes scanBeam {
+      0% { transform: translateY(0); opacity: 0; }
+      12% { opacity: 1; }
+      88% { opacity: 1; }
+      100% { transform: translateY(310px); opacity: 0; }
+    }
+    .wx-scan-beam {
+      height: 3px;
+      background: radial-gradient(ellipse at center, #07C160 0%, rgba(7, 193, 96, 0.45) 55%, transparent 100%);
+      box-shadow: 0 0 18px 4px rgba(7, 193, 96, 0.55);
+      animation: scanBeam 2.4s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+    }
+
+    /* Blinking Green Amount Cursor */
+    @keyframes wxBlink {
+      0%, 49% { opacity: 1; }
+      50%, 100% { opacity: 0; }
+    }
+    .wx-cursor {
+      animation: wxBlink 1s infinite;
+    }
+
+    /* Keypad Tap Feedback */
+    .wx-key:active { background-color: #DCDCDC !important; }
+    .wx-pay-btn:active { background-color: #06AD56 !important; }
+    .wx-row:active { background-color: #ECECEC !important; }
+
+    /* QR Code container reset */
+    #mum-qr-box svg, #mum-qr-box img, #mum-qr-box canvas {
+      display: block;
+      margin: 0 auto;
+    }
+
+    /* Smooth Spinner */
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .wx-spinner {
+      width: 28px;
+      height: 28px;
+      border: 2.5px solid rgba(255,255,255,0.28);
+      border-top-color: #FFFFFF;
+      border-radius: 50%;
+      animation: spin 0.75s linear infinite;
+    }
+
+    /* VR Scanner Lock-On Green Dot Pulse (Authentic WeChat iOS) */
+    @keyframes qrLockPulse {
+      0% { transform: translate(-50%, -50%) scale(0.5); opacity: 0; }
+      60% { transform: translate(-50%, -50%) scale(1.12); opacity: 1; }
+      100% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+    }
+    .wx-qr-lock-dot {
+      animation: qrLockPulse 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+  </style>
+</head>
+<body>
+  <div id="root-shell">
+    <!-- Main Dynamic Screen Container -->
+    <div id="screen-root" class="flex-1 flex flex-col relative overflow-hidden"></div>
+
+    <!-- Modal / Action Sheet / Spinner Layer -->
+    <div id="overlay-root" class="absolute inset-0 z-50 pointer-events-none"></div>
+
+    <!-- Subtle Native iOS WeChat Toast -->
+    <div id="wx-toast" class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-[90] pointer-events-none opacity-0 transition-opacity duration-200">
+      <div id="wx-toast-msg" class="bg-black/75 text-white text-[14px] px-5 py-2.5 rounded-lg text-center whitespace-nowrap shadow-lg"></div>
+    </div>
+  </div>
+
+  <script>
+    /* =========================================================================
+       WECHAT (MUM'S APP) - AUTHENTIC WECHAT PAY HK ENGINE
+       ========================================================================= */
+
+    const HKD_PER_CNY = 1.09; // Realistic HKD/CNY reference rate for Mainland QR
+
+    // Application State
+    const app = {
+      // Navigation: 'tabs' | 'scanner' | 'payInput' | 'moneyCode' | 'services' | 'wallet' | 'receipt' | 'chatDetail'
+      screen: 'tabs',
+      activeTab: 'chats', // 'chats' | 'contacts' | 'discover' | 'me'
+      plusOpen: false,
+      unreadCount: 1,
+
+      // Mum's Practice Wallet State
+      balanceHKD: 2888.00,
+      paymentMethod: 'balance', // 'balance' | 'visa'
+      transactions: [],
+
+      // Flow A (Scan Merchant QR) State
+      merchantName: '',
+      merchantSubtitle: '',
+      currency: 'HKD', // 'HKD' | 'CNY'
+      amountInput: '',
+      amountLocked: false,
+      remark: '',
+      pinDigits: '',
+
+      // Flow B (Show Payment Code) State
+      codeRegion: 'HKD', // 'HKD' | 'CNY'
+      codeDigits: '',
+      showFullDigits: false,
+      codeRefreshTimer: null,
+
+      // Receipt State
+      lastReceipt: null,
+
+      // VR Simulated Scanner State (No camera permissions required)
+      vrShopIndex: 0,
+      vrPanX: 34,
+      vrPanY: -18,
+      vrDragging: false,
+      vrStartX: 0,
+      vrStartY: 0,
+      vrLockTimer: null,
+      qrLocked: false
+    };
+
+    const VR_SHOPS = [
+      { name: 'We Store禮品店', sub: '香港商戶', currency: 'HKD', amount: '', badge: '香港商戶 · 自填金額', counterColor: '#2B2520' },
+      { name: '翠華茶餐廳', sub: '香港商戶', currency: 'HKD', amount: '68.00', badge: '香港商戶 · HK$68.00', counterColor: '#24292E' },
+      { name: '深圳喜茶 HEYTEA', sub: '中國內地商戶', currency: 'CNY', amount: '28.00', badge: '中國內地 · ¥28.00', counterColor: '#262129' }
+    ];
+
+    // Cross-tab BroadcastChannel for same-device two-window testing
+    let bc = null;
+    try {
+      if (typeof BroadcastChannel !== 'undefined') {
+        bc = new BroadcastChannel('wechat_pay_practice');
+        bc.onmessage = (ev) => {
+          const msg = ev.data || {};
+          if (msg.type === 'CASHIER_SCANNED' && app.screen === 'moneyCode') {
+            completeCashierScan(msg.merchant || 'We Store禮品店', Number(msg.amount || 38), msg.currency || app.codeRegion);
+          }
+        };
+      }
+    } catch (e) {}
+
+    // -------------------------------------------------------------------------
+    // CORE UTILITIES, AUDIO & OVERLAY HELPERS
+    // -------------------------------------------------------------------------
+    function formatMoney(num) {
+      const n = Number(num);
+      return isNaN(n) ? '0.00' : n.toFixed(2);
+    }
+
+    function generatePaymentCodeNumber() {
+      let s = '13';
+      for (let i = 0; i < 16; i++) s += Math.floor(Math.random() * 10);
+      return s;
+    }
+
+    function getBarcodeDisplayText() {
+      if (!app.codeDigits) app.codeDigits = generatePaymentCodeNumber();
+      if (app.showFullDigits) {
+        return app.codeDigits.replace(/(.{4})/g, '$1 ').trim();
+      }
+      return `${app.codeDigits.slice(0, 4)} ****** 點擊可查看付款碼數字`;
+    }
+
+    function setStatusBarTheme(color) {
+      const meta = document.querySelector('meta[name="theme-color"]');
+      if (meta) meta.setAttribute('content', color);
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('wx-toast');
+      const txt = document.getElementById('wx-toast-msg');
+      if (!el || !txt) return;
+      txt.textContent = msg;
+      el.classList.remove('opacity-0');
+      el.classList.add('opacity-100');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        el.classList.remove('opacity-100');
+        el.classList.add('opacity-0');
+      }, 1800);
+    }
+
+    function clearOverlay() {
+      const root = document.getElementById('overlay-root');
+      if (!root) return;
+      root.innerHTML = '';
+      root.classList.add('pointer-events-none');
+    }
+
+    function showProcessingSpinner(label = '正在支付...') {
+      const root = document.getElementById('overlay-root');
+      if (!root) return;
+      root.classList.remove('pointer-events-none');
+      root.innerHTML = `
+        <div class="absolute inset-0 bg-black/35 flex items-center justify-center">
+          <div class="bg-black/80 text-white rounded-xl px-6 py-5 flex flex-col items-center gap-3 min-w-[120px]">
+            <div class="wx-spinner"></div>
+            <span class="text-[13px] text-white/95">${label}</span>
+          </div>
+        </div>
+      `;
+    }
+
+    // Web Audio API Sound Effects (Zero External Files)
+    let audioCtx = null;
+    function getAudioCtx() {
+      try {
+        if (!audioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) audioCtx = new AC();
+        }
+        if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+      } catch (e) {}
+      return audioCtx;
+    }
+
+    function playScanBeep() {
+      try {
+        const ctx = getAudioCtx();
+        if (!ctx) return;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(2150, ctx.currentTime);
+        gain.gain.setValueAtTime(0.16, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.12);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.13);
+      } catch (e) {}
+    }
+
+    function playPayChime() {
+      try {
+        const ctx = getAudioCtx();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        [880, 1174.66, 1567.98].forEach((freq, i) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(freq, now + i * 0.085);
+          gain.gain.setValueAtTime(0.001, now + i * 0.085);
+          gain.gain.linearRampToValueAtTime(0.18, now + i * 0.085 + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.085 + 0.34);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now + i * 0.085);
+          osc.stop(now + i * 0.085 + 0.36);
+        });
+      } catch (e) {}
+    }
+
+    // Crisp QR SVG Builder (Uses qrcode-generator with offline SVG fallback)
+    function buildQRSvg(text, size = 176) {
+      try {
+        if (typeof qrcode === 'function') {
+          const qr = qrcode(0, 'M');
+          qr.addData(String(text));
+          qr.make();
+          const count = qr.getModuleCount();
+          const cell = size / count;
+          let rects = '';
+          for (let r = 0; r < count; r++) {
+            for (let c = 0; c < count; c++) {
+              if (qr.isDark(r, c)) {
+                rects += `<rect x="${(c * cell).toFixed(2)}" y="${(r * cell).toFixed(2)}" width="${(cell + 0.35).toFixed(2)}" height="${(cell + 0.35).toFixed(2)}" fill="#111111"/>`;
+              }
+            }
+          }
+          return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size} ${size}" width="${size}" height="${size}" shape-rendering="crispEdges"><rect width="${size}" height="${size}" fill="#FFFFFF"/>${rects}</svg>`;
+        }
+      } catch (e) {}
+      return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="${size}" height="${size}"><rect width="100" height="100" fill="#fff"/><rect x="6" y="6" width="24" height="24" fill="#111"/><rect x="10" y="10" width="16" height="16" fill="#fff"/><rect x="14" y="14" width="8" height="8" fill="#111"/><rect x="70" y="6" width="24" height="24" fill="#111"/><rect x="74" y="10" width="16" height="16" fill="#fff"/><rect x="78" y="14" width="8" height="8" fill="#111"/><rect x="6" y="70" width="24" height="24" fill="#111"/><rect x="10" y="74" width="16" height="16" fill="#fff"/><rect x="14" y="78" width="8" height="8" fill="#111"/><rect x="38" y="38" width="24" height="24" fill="#111"/><rect x="44" y="44" width="12" height="12" fill="#fff"/><rect x="48" y="48" width="4" height="4" fill="#111"/></svg>`;
+    }
+
+    // -------------------------------------------------------------------------
+    // SIMULATED VR-LIKE CAMERA VIEWFINDER (ZERO CAMERA PERMISSIONS)
+    // -------------------------------------------------------------------------
+    function stopCamera() {
+      if (app.vrLockTimer) {
+        clearTimeout(app.vrLockTimer);
+        app.vrLockTimer = null;
+      }
+      app.vrDragging = false;
+      app.qrLocked = false;
+    }
+
+    function updateVrScenePosition() {
+      const stage = document.getElementById('wx-vr-stage');
+      if (stage) {
+        stage.style.transform = `translate3d(${app.vrPanX}px, ${app.vrPanY}px, 0)`;
+      }
+
+      // Check if the tabletop QR stand is aimed inside the center scan zone
+      const dist = Math.hypot(app.vrPanX, app.vrPanY);
+      const reticle = document.getElementById('wx-vr-reticle');
+      const hint = document.getElementById('wx-vr-hint');
+
+      if (dist <= 38 && !app.qrLocked) {
+        if (reticle) reticle.style.borderColor = '#07C160';
+        if (hint) hint.textContent = '已對準二維碼，正在識別...';
+        if (!app.vrLockTimer) {
+          app.vrLockTimer = setTimeout(() => {
+            triggerVrQrScan();
+          }, 520);
+        }
+      } else {
+        if (app.vrLockTimer) {
+          clearTimeout(app.vrLockTimer);
+          app.vrLockTimer = null;
+        }
+        if (reticle) reticle.style.borderColor = 'rgba(255,255,255,0.28)';
+        if (hint && !app.qrLocked) hint.textContent = '拖動畫面對準商戶二維碼（或直接點擊二維碼）';
+      }
+    }
+
+    function triggerVrQrScan() {
+      if (app.qrLocked || app.screen !== 'scanner') return;
+      app.qrLocked = true;
+      if (app.vrLockTimer) {
+        clearTimeout(app.vrLockTimer);
+        app.vrLockTimer = null;
+      }
+
+      // Center smoothly onto the QR stand
+      app.vrPanX = 0;
+      app.vrPanY = 0;
+      const stage = document.getElementById('wx-vr-stage');
+      if (stage) {
+        stage.style.transition = 'transform 0.22s ease-out';
+        stage.style.transform = 'translate3d(0px, 0px, 0)';
+      }
+
+      // Show authentic WeChat green circular lock-on dot on top of the QR
+      const dot = document.getElementById('wx-qr-lock-dot');
+      if (dot) dot.classList.remove('hidden');
+
+      playScanBeep();
+      const shop = VR_SHOPS[app.vrShopIndex] || VR_SHOPS[0];
+      setTimeout(() => {
+        if (app.screen === 'scanner') {
+          openPayInput(shop.name, shop.sub, shop.currency, shop.amount);
+        }
+      }, 420);
+    }
+
+    function switchVrShop() {
+      stopCamera();
+      app.vrShopIndex = (app.vrShopIndex + 1) % VR_SHOPS.length;
+      render();
+      startCamera();
+    }
+
+    function startCamera() {
+      stopCamera();
+      // Start slightly off-center so Mum can naturally pan/aim like a real camera
+      app.vrPanX = 36;
+      app.vrPanY = -16;
+
+      // Render crisp QR onto the simulated acrylic stand
+      const standQr = document.getElementById('wx-vr-stand-qr');
+      const shop = VR_SHOPS[app.vrShopIndex] || VR_SHOPS[0];
+      if (standQr) {
+        standQr.innerHTML = buildQRSvg(`WXP:M:${shop.currency}:${shop.name}:${shop.amount || '0'}`, 104);
+      }
+
+      const viewport = document.getElementById('wx-vr-viewport');
+      if (!viewport) return;
+
+      const onDown = (clientX, clientY) => {
+        if (app.qrLocked) return;
+        app.vrDragging = true;
+        app.vrStartX = clientX - app.vrPanX;
+        app.vrStartY = clientY - app.vrPanY;
+        const stage = document.getElementById('wx-vr-stage');
+        if (stage) stage.style.transition = 'none';
+      };
+
+      const onMove = (clientX, clientY) => {
+        if (!app.vrDragging || app.qrLocked) return;
+        const nextX = Math.max(-110, Math.min(110, clientX - app.vrStartX));
+        const nextY = Math.max(-120, Math.min(120, clientY - app.vrStartY));
+        app.vrPanX = nextX;
+        app.vrPanY = nextY;
+        updateVrScenePosition();
+      };
+
+      const onUp = () => {
+        app.vrDragging = false;
+      };
+
+      viewport.onpointerdown = (e) => {
+        if (e.target.closest('button')) return;
+        onDown(e.clientX, e.clientY);
+      };
+      viewport.onpointermove = (e) => onMove(e.clientX, e.clientY);
+      viewport.onpointerup = onUp;
+      viewport.onpointercancel = onUp;
+
+      updateVrScenePosition();
+    }
+
+    // -------------------------------------------------------------------------
+    // CANVAS 1D CODE-128 STYLE BARCODE + SCANNABLE QR CODE RENDERER
+    // -------------------------------------------------------------------------
+    function renderMumCodes() {
+      if (!app.codeDigits) app.codeDigits = generatePaymentCodeNumber();
+
+      // 1. Large, Center-Aligned 1D Barcode on Canvas
+      const canvas = document.getElementById('mum-barcode-canvas');
+      if (canvas) {
+        const parentW = canvas.parentElement ? canvas.parentElement.clientWidth : 300;
+        const targetW = Math.min(316, Math.max(248, parentW - 8));
+        const targetH = 88;
+        const dpr = window.devicePixelRatio || 1;
+        canvas.style.width = `${targetW}px`;
+        canvas.style.height = `${targetH}px`;
+        canvas.width = Math.round(targetW * dpr);
+        canvas.height = Math.round(targetH * dpr);
+
+        const ctx = canvas.getContext('2d');
+        ctx.scale(dpr, dpr);
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(0, 0, targetW, targetH);
+
+        // Build symmetrical module sequence (start + 18 digits + end)
+        const patterns = [
+          [2,1,2,2,2,2], [2,2,2,1,2,2], [2,2,2,2,2,1], [1,2,1,2,2,3], [1,2,1,3,2,2],
+          [1,3,1,2,2,2], [1,2,2,2,1,3], [1,2,2,3,1,2], [1,3,2,2,1,2], [2,2,1,2,1,3]
+        ];
+        const modules = [2, 1, 1, 2, 3, 2]; // Start guard
+        for (let i = 0; i < app.codeDigits.length; i++) {
+          const d = parseInt(app.codeDigits[i], 10) || 0;
+          modules.push(...patterns[d]);
+        }
+        modules.push(2, 3, 3, 1, 1, 1, 2); // Stop guard
+
+        const totalUnits = modules.reduce((a, b) => a + b, 0);
+        const unitW = targetW / totalUnits;
+        let x = 0;
+        ctx.fillStyle = '#111111';
+        modules.forEach((w, idx) => {
+          const barW = w * unitW;
+          if (idx % 2 === 0) {
+            ctx.fillRect(x, 0, Math.max(0.8, barW), targetH);
+          }
+          x += barW;
+        });
+      }
+
+      // 2. Crisp Scannable QR Code
+      const qrBox = document.getElementById('mum-qr-box');
+      if (qrBox) {
+        const payload = `WXP:U:${app.codeRegion}:${app.codeDigits}`;
+        qrBox.innerHTML = buildQRSvg(payload, 176);
+      }
+    }
+
+    function stopCodeRefreshLoop() {
+      if (app.codeRefreshTimer) {
+        clearInterval(app.codeRefreshTimer);
+        app.codeRefreshTimer = null;
+      }
+    }
+
+    function refreshMumCode() {
+      app.codeDigits = generatePaymentCodeNumber();
+      const area = document.getElementById('code-refresh-area');
+      const label = document.getElementById('barcode-digits-label');
+      if (area) {
+        area.style.opacity = '0.35';
+        setTimeout(() => {
+          renderMumCodes();
+          if (label) label.textContent = getBarcodeDisplayText();
+          area.style.opacity = '1';
+        }, 120);
+      } else {
+        renderMumCodes();
+      }
+    }
+
+    function toggleRevealDigits() {
+      app.showFullDigits = !app.showFullDigits;
+      const label = document.getElementById('barcode-digits-label');
+      if (label) label.textContent = getBarcodeDisplayText();
+    }
+
+    function toggleCodeRegion() {
+      app.codeRegion = app.codeRegion === 'HKD' ? 'CNY' : 'HKD';
+      app.codeDigits = generatePaymentCodeNumber();
+      render();
+    }
+
+    // -------------------------------------------------------------------------
+    // NAVIGATION & PAYMENT FLOW HANDLERS
+    // -------------------------------------------------------------------------
+    function setTab(tab) {
+      app.plusOpen = false;
+      app.activeTab = tab;
+      app.screen = 'tabs';
+      render();
+    }
+
+    function togglePlusMenu(e) {
+      if (e) e.stopPropagation();
+      app.plusOpen = !app.plusOpen;
+      render();
+    }
+
+    function openScanner() {
+      stopCodeRefreshLoop();
+      clearOverlay();
+      app.plusOpen = false;
+      app.screen = 'scanner';
+      render();
+      startCamera();
+    }
+
+    function openMoneyCode() {
+      stopCamera();
+      clearOverlay();
+      app.plusOpen = false;
+      app.showFullDigits = false;
+      app.codeDigits = generatePaymentCodeNumber();
+      app.screen = 'moneyCode';
+      render();
+      stopCodeRefreshLoop();
+      app.codeRefreshTimer = setInterval(() => {
+        if (app.screen === 'moneyCode') refreshMumCode();
+      }, 60000);
+    }
+
+    function openServices() {
+      stopCamera();
+      stopCodeRefreshLoop();
+      app.screen = 'services';
+      render();
+    }
+
+    function openWallet() {
+      stopCamera();
+      stopCodeRefreshLoop();
+      app.screen = 'wallet';
+      render();
+    }
+
+    function openChatDetail() {
+      app.plusOpen = false;
+      app.unreadCount = 0;
+      app.screen = 'chatDetail';
+      render();
+    }
+
+    function goBack() {
+      stopCamera();
+      stopCodeRefreshLoop();
+      clearOverlay();
+      if (app.screen === 'wallet') {
+        app.screen = 'services';
+      } else if (app.screen === 'services') {
+        app.screen = 'tabs';
+        app.activeTab = 'me';
+      } else {
+        app.screen = 'tabs';
+      }
+      render();
+    }
+
+    function openAlbumSheet() {
+      const root = document.getElementById('overlay-root');
+      if (!root) return;
+      root.classList.remove('pointer-events-none');
+      root.innerHTML = `
+        <div class="absolute inset-0 bg-black/50" onclick="clearOverlay()"></div>
+        <div class="absolute bottom-0 inset-x-0 bg-[#F7F7F7] rounded-t-[14px] overflow-hidden anim-sheet pb-[var(--safe-bottom)]">
+          <div class="bg-white px-4 py-3 text-center text-[13px] text-[#888888] border-b border-[#EFEFEF]">從相簿選取商戶二維碼</div>
+          <div class="bg-white divide-y divide-[#EFEFEF]">
+            ${VR_SHOPS.map((s, idx) => `
+              <button onclick="clearOverlay(); playScanBeep(); openPayInput('${s.name.replace(/'/g, "\\'")}', '${s.sub}', '${s.currency}', '${s.amount}')"
+                class="w-full px-4 py-3.5 flex items-center justify-between active:bg-gray-100">
+                <div class="text-left">
+                  <div class="text-[15px] font-medium text-[#181818]">${s.name}</div>
+                  <div class="text-[12px] text-[#888888] mt-0.5">${s.badge}</div>
+                </div>
+                <span class="text-[#07C160] text-[13px] font-medium">掃描</span>
+              </button>
+            `).join('')}
+          </div>
+          <button onclick="clearOverlay()" class="w-full mt-2 bg-white py-3.5 text-[16px] text-[#181818] font-medium active:bg-gray-100">取消</button>
+        </div>
+      `;
+    }
+
+    function openPayInput(merchantName, merchantSubtitle, currency, fixedAmount) {
+      stopCamera();
+      clearOverlay();
+      app.merchantName = merchantName || 'We Store禮品店';
+      app.merchantSubtitle = merchantSubtitle || '香港商戶';
+      app.currency = currency || 'HKD';
+      app.amountInput = fixedAmount || '';
+      app.amountLocked = Boolean(fixedAmount && parseFloat(fixedAmount) > 0);
+      app.remark = '';
+      app.screen = 'payInput';
+      render();
+    }
+
+    function pressAmountKey(key) {
+      if (app.amountLocked) return;
+      let val = app.amountInput;
+      if (key === 'back') {
+        val = val.slice(0, -1);
+      } else if (key === '.') {
+        if (!val.includes('.')) val = val === '' ? '0.' : val + '.';
+      } else {
+        if (val.includes('.')) {
+          const [, dec] = val.split('.');
+          if (dec.length >= 2) return;
+        } else if (val.length >= 6) return;
+        if (val === '0') val = key;
+        else val += key;
+      }
+      app.amountInput = val;
+
+      const amtEl = document.getElementById('wx-amt-val');
+      if (amtEl) amtEl.textContent = val;
+
+      const valid = parseFloat(val) > 0;
+      const convEl = document.getElementById('wx-cny-conv');
+      if (convEl) {
+        convEl.textContent = (app.currency === 'CNY' && valid)
+          ? `約 HK$${formatMoney(parseFloat(val) * HKD_PER_CNY)}（參考匯率 1 CNY = ${HKD_PER_CNY} HKD）`
+          : '';
+      }
+      const btn = document.getElementById('wx-pay-submit');
+      if (btn) {
+        btn.disabled = !valid;
+        btn.className = `${valid ? 'wx-pay-btn bg-[#07C160]' : 'bg-[#95EC69]'} row-span-3 rounded-[6px] text-white text-[18px] font-medium flex items-center justify-center transition`;
+      }
+    }
+
+    function openRemarkModal() {
+      const root = document.getElementById('overlay-root');
+      if (!root) return;
+      root.classList.remove('pointer-events-none');
+      root.innerHTML = `
+        <div class="absolute inset-0 bg-black/45 flex items-center justify-center px-6" onclick="clearOverlay()">
+          <div class="bg-white rounded-[12px] w-full max-w-[310px] overflow-hidden anim-pop" onclick="event.stopPropagation()">
+            <div class="px-5 pt-5 pb-4">
+              <div class="text-[16px] font-semibold text-center text-[#181818] mb-3">新增備註</div>
+              <input id="wx-remark-input" type="text" maxlength="20" value="${app.remark}" placeholder="輸入備註（選填）"
+                class="w-full border border-[#E5E5E5] rounded-[6px] px-3 py-2 text-[14px] outline-none focus:border-[#07C160]" />
+            </div>
+            <div class="grid grid-cols-2 border-t border-[#EFEFEF] text-[16px]">
+              <button onclick="clearOverlay()" class="py-3 text-[#181818] border-r border-[#EFEFEF] active:bg-gray-100">取消</button>
+              <button onclick="saveRemark()" class="py-3 text-[#07C160] font-semibold active:bg-gray-100">確定</button>
+            </div>
+          </div>
+        </div>
+      `;
+      setTimeout(() => {
+        const inp = document.getElementById('wx-remark-input');
+        if (inp) inp.focus();
+      }, 60);
+    }
+
+    function saveRemark() {
+      const inp = document.getElementById('wx-remark-input');
+      app.remark = inp ? inp.value.trim() : '';
+      clearOverlay();
+      render();
+    }
+
+    // Active PIN payment context (supports both Flow A and Flow B > 50)
+    let pendingPinPay = null;
+
+    function openPinSheet(customPay = null) {
+      const merchant = customPay ? customPay.merchant : app.merchantName;
+      const currency = customPay ? customPay.currency : app.currency;
+      const origAmount = customPay ? customPay.origAmount : parseFloat(app.amountInput);
+      if (!origAmount || origAmount <= 0) return;
+
+      const hkdAmount = currency === 'CNY' ? +(origAmount * HKD_PER_CNY).toFixed(2) : +origAmount.toFixed(2);
+      pendingPinPay = { merchant, currency, origAmount, hkdAmount };
+      app.pinDigits = '';
+
+      const prefix = currency === 'CNY' ? '¥ ' : 'HK$';
+      const methodLabel = app.paymentMethod === 'balance' ? '餘額' : 'Visa (8821)';
+      const root = document.getElementById('overlay-root');
+      if (!root) return;
+      root.classList.remove('pointer-events-none');
+      root.innerHTML = `
+        <div class="absolute inset-0 bg-black/50" onclick="clearOverlay()"></div>
+        <div class="absolute bottom-0 inset-x-0 bg-white rounded-t-[14px] overflow-hidden anim-sheet">
+          <!-- Top Bar: × | 請輸入支付密碼 | 使用面容 -->
+          <div class="px-4 h-[48px] flex items-center justify-between border-b border-[#F2F2F2]">
+            <button onclick="clearOverlay()" class="w-12 text-left text-[24px] text-[#181818] leading-none">×</button>
+            <span class="text-[15px] font-medium text-[#181818]">請輸入支付密碼</span>
+            <button onclick="triggerFaceIDPay()" class="w-16 text-right text-[13px] text-[#576B95] font-medium active:opacity-60">使用面容</button>
+          </div>
+
+          <!-- Merchant + Bold Amount -->
+          <div class="px-6 pt-5 pb-4 text-center">
+            <div class="text-[15px] text-[#181818] mb-1.5">${merchant}</div>
+            <div class="text-[36px] font-bold text-[#181818] tracking-tight leading-none">${prefix}${formatMoney(origAmount)}</div>
+            ${currency === 'CNY' ? `<div class="text-[12px] text-[#888888] mt-1.5">折合 HK$${formatMoney(hkdAmount)}</div>` : ''}
+          </div>
+
+          <!-- Payment Method Row -->
+          <div class="mx-6 border-t border-[#F0F0F0] py-3 flex items-center justify-between text-[13px]">
+            <span class="text-[#888888]">付款方式</span>
+            <button onclick="openMethodSheet('pin')" class="flex items-center gap-1.5 text-[#181818] font-medium">
+              ${app.paymentMethod === 'balance'
+                ? '<span class="w-4 h-4 rounded-full bg-[#F7C631] text-white text-[10px] font-bold inline-flex items-center justify-center">¥</span>'
+                : '<span class="w-4 h-4 rounded-full bg-[#1A1F71] text-white text-[8px] font-bold inline-flex items-center justify-center">V</span>'}
+              <span>${methodLabel}</span>
+              <span class="text-[#B2B2B2] text-[11px]">⌄</span>
+            </button>
+          </div>
+
+          <!-- 6 Separate Light-Gray Square PIN Boxes -->
+          <div class="px-6 pb-5 pt-1 flex items-center justify-center gap-2.5">
+            ${[0,1,2,3,4,5].map(i => `
+              <div id="wx-pin-box-${i}" class="w-[42px] h-[42px] rounded-[6px] bg-[#F2F2F2] flex items-center justify-center"></div>
+            `).join('')}
+          </div>
+
+          <!-- Flat White 3x4 PIN Keypad -->
+          <div class="bg-[#E5E5E5] pt-[1px] grid grid-cols-3 gap-[1px] pb-[var(--safe-bottom)]">
+            ${['1','2','3','4','5','6','7','8','9','','0','back'].map(k => {
+              if (k === '') return `<div class="bg-[#F2F2F2] h-[52px]"></div>`;
+              if (k === 'back') return `
+                <button onclick="pressPinKey('back')" class="wx-key bg-[#F2F2F2] h-[52px] flex items-center justify-center text-[#181818]">
+                  <svg class="w-6 h-6" viewBox="0 0 24 24" fill="currentColor"><path d="M21 5H8.83a2 2 0 00-1.42.59L2 11l5.41 5.41a2 2 0 001.42.59H21a1 1 0 001-1V6a1 1 0 00-1-1zm-4.29 8.71a1 1 0 01-1.42 0L13.5 11.91l-1.79 1.8a1 1 0 01-1.42-1.42L12.09 10.5l-1.8-1.79a1 1 0 011.42-1.42l1.79 1.8 1.79-1.8a1 1 0 011.42 1.42l-1.8 1.79 1.8 1.79a1 1 0 010 1.42z"/></svg>
+                </button>`;
+              return `<button onclick="pressPinKey('${k}')" class="wx-key bg-white h-[52px] text-[22px] font-medium text-[#181818]">${k}</button>`;
+            }).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function pressPinKey(key) {
+      if (key === 'back') {
+        app.pinDigits = app.pinDigits.slice(0, -1);
+      } else if (app.pinDigits.length < 6) {
+        app.pinDigits += key;
+      }
+      for (let i = 0; i < 6; i++) {
+        const box = document.getElementById(`wx-pin-box-${i}`);
+        if (box) {
+          box.innerHTML = i < app.pinDigits.length
+            ? '<div class="w-2.5 h-2.5 rounded-full bg-[#181818]"></div>'
+            : '';
+        }
+      }
+      if (app.pinDigits.length === 6 && pendingPinPay) {
+        const p = pendingPinPay;
+        setTimeout(() => {
+          showProcessingSpinner('正在驗證...');
+          setTimeout(() => {
+            finalizePayment(p.merchant, p.currency, p.origAmount, p.hkdAmount);
+          }, 360);
+        }, 140);
+      }
+    }
+
+    function triggerFaceIDPay() {
+      if (!pendingPinPay) return;
+      const p = pendingPinPay;
+      showProcessingSpinner('面容 ID 驗證中...');
+      setTimeout(() => {
+        finalizePayment(p.merchant, p.currency, p.origAmount, p.hkdAmount);
+      }, 480);
+    }
+
+    function finalizePayment(merchant, currency, origAmount, hkdAmount) {
+      clearOverlay();
+      stopCodeRefreshLoop();
+      playPayChime();
+
+      const methodLabel = app.paymentMethod === 'balance' ? '餘額' : 'Visa 信用卡 (8821)';
+      if (app.paymentMethod === 'balance') {
+        app.balanceHKD = Math.max(0, +(app.balanceHKD - hkdAmount).toFixed(2));
+      }
+
+      const now = new Date();
+      const timeStr = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      const receipt = { merchant, currency, origAmount, hkdAmount, method: methodLabel, time: timeStr };
+      app.transactions.unshift(receipt);
+      app.lastReceipt = receipt;
+      app.screen = 'receipt';
+      pendingPinPay = null;
+      render();
+    }
+
+    function openMethodSheet(source) {
+      const root = document.getElementById('overlay-root');
+      if (!root) return;
+      root.classList.remove('pointer-events-none');
+      root.innerHTML = `
+        <div class="absolute inset-0 bg-black/50" onclick="${source === 'pin' ? 'openPinSheet(pendingPinPay)' : 'clearOverlay()'}"></div>
+        <div class="absolute bottom-0 inset-x-0 bg-white rounded-t-[14px] overflow-hidden anim-sheet pb-[var(--safe-bottom)]">
+          <div class="px-4 h-[48px] flex items-center justify-between border-b border-[#EFEFEF]">
+            <button onclick="${source === 'pin' ? 'openPinSheet(pendingPinPay)' : 'clearOverlay()'}" class="text-[22px] text-[#181818]">‹</button>
+            <span class="text-[15px] font-semibold text-[#181818]">選擇優先付款方式</span>
+            <span class="w-6"></span>
+          </div>
+          <div class="divide-y divide-[#EFEFEF]">
+            <button onclick="selectPaymentMethod('balance', '${source}')" class="w-full px-4 py-4 flex items-center justify-between active:bg-gray-50">
+              <div class="flex items-center gap-3">
+                <span class="w-6 h-6 rounded-full bg-[#F7C631] text-white text-[13px] font-bold flex items-center justify-center">¥</span>
+                <div class="text-left">
+                  <div class="text-[15px] text-[#181818]">餘額</div>
+                  <div class="text-[12px] text-[#888888]">可用餘額 HK$${formatMoney(app.balanceHKD)}</div>
+                </div>
+              </div>
+              ${app.paymentMethod === 'balance' ? '<span class="text-[#07C160] text-[18px] font-bold">✓</span>' : ''}
+            </button>
+            <button onclick="selectPaymentMethod('visa', '${source}')" class="w-full px-4 py-4 flex items-center justify-between active:bg-gray-50">
+              <div class="flex items-center gap-3">
+                <span class="w-6 h-6 rounded-full bg-[#1A1F71] text-white text-[10px] font-bold flex items-center justify-center">V</span>
+                <div class="text-left">
+                  <div class="text-[15px] text-[#181818]">Visa 信用卡 (8821)</div>
+                  <div class="text-[12px] text-[#888888]">免手續費</div>
+                </div>
+              </div>
+              ${app.paymentMethod === 'visa' ? '<span class="text-[#07C160] text-[18px] font-bold">✓</span>' : ''}
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    function selectPaymentMethod(method, source) {
+      app.paymentMethod = method;
+      if (source === 'pin' && pendingPinPay) {
+        openPinSheet(pendingPinPay);
+      } else {
+        clearOverlay();
+        render();
+      }
+    }
+
+    // Flow B: Tapping Barcode/QR simulates cashier scanning Mum's code
+    function handleDirectCodeTap() {
+      const sampleAmt = app.codeRegion === 'CNY' ? 35.00 : 38.00;
+      const shopName = app.codeRegion === 'CNY' ? '深圳喜茶 HEYTEA' : '百佳超級市場';
+      completeCashierScan(shopName, sampleAmt, app.codeRegion);
+    }
+
+    function completeCashierScan(merchant, amount, currency) {
+      playScanBeep();
+      const hkdAmount = currency === 'CNY' ? +(amount * HKD_PER_CNY).toFixed(2) : +amount.toFixed(2);
+      if (hkdAmount > 50) {
+        openPinSheet({ merchant, currency, origAmount: amount, hkdAmount });
+      } else {
+        showProcessingSpinner('收銀機掃碼中...');
+        setTimeout(() => {
+          finalizePayment(merchant, currency, amount, hkdAmount);
+        }, 420);
+      }
+    }
+
+    function finishReceipt() {
+      app.screen = 'tabs';
+      app.activeTab = 'chats';
+      render();
+    }
+
+    // -------------------------------------------------------------------------
+    // MASTER RENDERER & HOME SCREEN (EXACT iOS WECHAT HK REFERENCE)
+    // -------------------------------------------------------------------------
+    function render() {
+      const root = document.getElementById('screen-root');
+      if (!root) return;
+
+      if (app.screen === 'moneyCode') setStatusBarTheme('#07C160');
+      else if (app.screen === 'scanner') setStatusBarTheme('#000000');
+      else if (app.screen === 'receipt') setStatusBarTheme('#FFFFFF');
+      else setStatusBarTheme('#EDEDED');
+
+      switch (app.screen) {
+        case 'scanner':
+          root.innerHTML = renderScannerScreen();
+          break;
+        case 'payInput':
+          root.innerHTML = renderPayInputScreen();
+          break;
+        case 'moneyCode':
+          root.innerHTML = renderMoneyCodeScreen();
+          requestAnimationFrame(() => renderMumCodes());
+          break;
+        case 'receipt':
+          root.innerHTML = renderReceiptScreen();
+          break;
+        case 'services':
+          root.innerHTML = renderServicesScreen();
+          break;
+        case 'wallet':
+          root.innerHTML = renderWalletScreen();
+          break;
+        case 'chatDetail':
+          root.innerHTML = renderChatDetailScreen();
+          break;
+        default:
+          root.innerHTML = renderTabsScreen();
+          break;
+      }
+    }
+
+    // 1. HOME TABS SCREEN (Matches User's iOS WeChat Screenshot 1-to-1)
+    function renderTabsScreen() {
+      const isMe = app.activeTab === 'me';
+      const titleText = app.activeTab === 'chats'
+        ? (app.unreadCount > 0 ? `WeChat (${app.unreadCount})` : 'WeChat')
+        : app.activeTab === 'contacts' ? '通訊錄'
+        : app.activeTab === 'discover' ? '發現' : '';
+
+      const lastTx = app.transactions[0];
+
+      let bodyHtml = '';
+      if (app.activeTab === 'chats') {
+        bodyHtml = `
+          <!-- Full-Width White Search Input -->
+          <div class="px-2.5 pb-2.5 bg-[#EDEDED]">
+            <div onclick="showToast('搜尋')" class="h-[36px] bg-white rounded-[6px] flex items-center justify-center gap-1.5 text-[#B2B2B2] text-[15px]">
+              <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path stroke-linecap="round" d="M20 20l-3.5-3.5"/></svg>
+              <span>搜尋</span>
+            </div>
+          </div>
+
+          <!-- 新增通訊錄好友 Strip -->
+          <div onclick="showToast('新增通訊錄好友')" class="bg-[#F7F7F7] px-4 py-3 flex items-center gap-3 border-y border-[#E5E5E5] active:bg-[#ECECEC]">
+            <svg class="w-6 h-6 text-[#7F7F7F]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="9" cy="8" r="3.5"/><path stroke-linecap="round" d="M3 19c0-3 2.7-5 6-5s6 2 6 5M16 9h5M16 13h4"/></svg>
+            <span class="text-[15px] text-[#595959]">新增通訊錄好友</span>
+          </div>
+
+          <!-- Chat Rows -->
+          <div class="bg-white divide-y divide-[#EFEFEF]">
+            ${lastTx ? `
+              <div onclick="openWallet()" class="wx-row px-4 py-3 flex items-center gap-3 cursor-pointer">
+                <div class="w-[48px] h-[48px] rounded-[6px] bg-[#07C160] flex items-center justify-center shrink-0">
+                  <svg class="w-7 h-7 text-white" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3C6.8 3 2.5 6.6 2.5 11.1c0 2.4 1.2 4.5 3.1 6l-.8 2.9 3.1-1.4c1.3.4 2.7.6 4.1.6 5.2 0 9.5-3.6 9.5-8.1S17.2 3 12 3zm-1.1 10.9L7.6 10.6l1.3-1.3 2 2 4.5-4.5 1.3 1.3-5.8 5.8z"/></svg>
+                </div>
+                <div class="flex-1 min-w-0">
+                  <div class="flex items-center justify-between">
+                    <span class="text-[16px] text-[#181818] font-normal">WeChat Pay</span>
+                    <span class="text-[12px] text-[#B2B2B2]">${lastTx.time}</span>
+                  </div>
+                  <div class="text-[13px] text-[#B2B2B2] truncate mt-0.5">支付憑證：已向 ${lastTx.merchant} 付款 HK$${formatMoney(lastTx.hkdAmount)}</div>
+                </div>
+              </div>
+            ` : ''}
+
+            <div onclick="openChatDetail()" class="wx-row px-4 py-3 flex items-center gap-3 cursor-pointer">
+              <div class="relative shrink-0">
+                <div class="w-[48px] h-[48px] rounded-[6px] bg-[#07C160] flex items-center justify-center">
+                  <svg class="w-8 h-8" viewBox="0 0 48 48">
+                    <ellipse cx="20" cy="21" rx="11" ry="9" fill="#fff"/>
+                    <polygon points="14,27 12,31 18,28" fill="#fff"/>
+                    <circle cx="16.5" cy="19.5" r="1.4" fill="#07C160"/>
+                    <circle cx="23.5" cy="19.5" r="1.4" fill="#07C160"/>
+                    <ellipse cx="30" cy="28" rx="9" ry="7.5" fill="#fff" stroke="#07C160" stroke-width="1.2"/>
+                    <circle cx="27.2" cy="26.8" r="1.1" fill="#07C160"/>
+                    <circle cx="32.8" cy="26.8" r="1.1" fill="#07C160"/>
+                  </svg>
+                </div>
+                ${app.unreadCount > 0 ? `<span class="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-[#FA5151] text-white text-[11px] font-medium flex items-center justify-center">${app.unreadCount}</span>` : ''}
+              </div>
+              <div class="flex-1 min-w-0">
+                <div class="flex items-center justify-between">
+                  <span class="text-[16px] text-[#181818] font-normal">WeChat Team</span>
+                </div>
+                <div class="text-[13px] text-[#B2B2B2] truncate mt-0.5">WeChat Team 歡迎你。很高興為你服務。</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="py-7 text-center bg-white flex-1">
+            <button onclick="showToast('邀請朋友開通賬號')" class="text-[15px] text-[#07C160] font-normal active:opacity-60">邀請朋友開通賬號</button>
+          </div>
+        `;
+      } else if (app.activeTab === 'contacts') {
+        bodyHtml = `
+          <div class="bg-white divide-y divide-[#EFEFEF]">
+            <div class="px-4 py-3 flex items-center gap-3">
+              <div class="w-10 h-10 rounded-[6px] bg-[#FA9D3B] text-white flex items-center justify-center text-lg">👤</div>
+              <span class="text-[16px] text-[#181818]">新的朋友</span>
+            </div>
+            <div class="px-4 py-3 flex items-center gap-3">
+              <div class="w-10 h-10 rounded-[6px] bg-[#07C160] text-white flex items-center justify-center text-lg">👥</div>
+              <span class="text-[16px] text-[#181818]">群聊</span>
+            </div>
+          </div>
+        `;
+      } else if (app.activeTab === 'discover') {
+        bodyHtml = `
+          <div class="pt-2 space-y-2">
+            <button onclick="openScanner()" class="w-full bg-white px-4 py-3.5 flex items-center justify-between active:bg-[#ECECEC]">
+              <div class="flex items-center gap-3">
+                <svg class="w-6 h-6 text-[#10AEFF]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 8V5.5A1.5 1.5 0 015.5 4H8M16 4h2.5A1.5 1.5 0 0120 5.5V8M20 16v2.5a1.5 1.5 0 01-1.5 1.5H16M8 20H5.5A1.5 1.5 0 014 18.5V16M4 12h16"/></svg>
+                <span class="text-[16px] text-[#181818]">掃描</span>
+              </div>
+              <span class="text-[#C7C7CC] text-[18px]">›</span>
+            </button>
+          </div>
+        `;
+      } else if (app.activeTab === 'me') {
+        bodyHtml = `
+          <div class="bg-white px-6 pt-[calc(var(--safe-top)+34px)] pb-7 flex items-center gap-4 border-b border-[#EFEFEF]">
+            <div class="w-[62px] h-[62px] rounded-[8px] bg-[#EDEDED] flex items-center justify-center text-[32px] shrink-0">👩🏻</div>
+            <div class="min-w-0 flex-1">
+              <div class="text-[20px] font-semibold text-[#181818]">媽媽</div>
+              <div class="text-[13px] text-[#7F7F7F] mt-1">WeChat ID: wxid_hk_mum</div>
+            </div>
+          </div>
+          <div class="mt-2.5 bg-white">
+            <button onclick="openServices()" class="w-full px-4 py-3.5 flex items-center justify-between active:bg-[#ECECEC]">
+              <div class="flex items-center gap-3">
+                <span class="w-6 h-6 rounded-full bg-[#07C160] text-white flex items-center justify-center text-[13px] font-bold">✓</span>
+                <span class="text-[16px] text-[#181818]">支付與服務</span>
+              </div>
+              <span class="text-[#C7C7CC] text-[18px]">›</span>
+            </button>
+          </div>
+        `;
+      }
+
+      // Authentic Dark Charcoal '+' Dropdown Menu (Matches User's Exact Icons)
+      const plusPopover = app.plusOpen ? `
+        <div class="absolute inset-0 z-30" onclick="togglePlusMenu()"></div>
+        <div class="absolute top-[calc(var(--safe-top)+48px)] right-2.5 z-40 w-[162px] bg-[#4C4C4C] text-white rounded-[8px] shadow-2xl py-1 anim-pop">
+          <div class="w-3 h-3 bg-[#4C4C4C] rotate-45 absolute -top-1.5 right-3"></div>
+
+          <button onclick="app.plusOpen=false; render(); showToast('新聊天')" class="w-full px-4 h-[48px] flex items-center gap-3.5 active:bg-white/10 border-b border-white/10">
+            <svg class="w-[22px] h-[22px] text-white shrink-0" viewBox="0 0 24 24" fill="currentColor"><path d="M12 4C6.9 4 2.8 7.4 2.8 11.6c0 2.3 1.2 4.4 3.2 5.8l-.8 2.8 3-1.4c1.2.4 2.5.6 3.8.6 5.1 0 9.2-3.4 9.2-7.8S17.1 4 12 4z"/></svg>
+            <span class="text-[15px] font-normal">新聊天</span>
+          </button>
+
+          <button onclick="app.plusOpen=false; render(); showToast('新增好友')" class="w-full px-4 h-[48px] flex items-center gap-3.5 active:bg-white/10 border-b border-white/10">
+            <svg class="w-[22px] h-[22px] text-white shrink-0" viewBox="0 0 24 24" fill="currentColor"><circle cx="10" cy="8" r="3.5"/><path d="M3.5 19c0-3 2.9-5 6.5-5s6.5 2 6.5 5H3.5z"/><path d="M18.5 8v6M15.5 11h6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+            <span class="text-[15px] font-normal">新增好友</span>
+          </button>
+
+          <!-- Exact Opposing Framing Hands Icon for 掃描 -->
+          <button onclick="openScanner()" class="w-full px-4 h-[48px] flex items-center gap-3.5 active:bg-white/10 border-b border-white/10">
+            <svg class="w-[22px] h-[22px] text-white shrink-0" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M5.5 6.5h4.2c1.2 0 2.1.8 2.3 2h3.5a1.2 1.2 0 010 2.4H8.2v2.4a1.2 1.2 0 01-2.4 0V9.5c-.8-.3-1.3-1-1.3-1.8 0-.7.4-1.2 1-1.2z"/>
+              <path d="M18.5 17.5h-4.2c-1.2 0-2.1-.8-2.3-2H8.5a1.2 1.2 0 010-2.4h7.3v-2.4a1.2 1.2 0 012.4 0v3.8c.8.3 1.3 1 1.3 1.8 0 .7-.4 1.2-1 1.2z"/>
+            </svg>
+            <span class="text-[15px] font-normal">掃描</span>
+          </button>
+
+          <!-- Exact 4-Corner Bracket + Checkmark + Red Dot for 收付款 -->
+          <button onclick="openMoneyCode()" class="w-full px-4 h-[48px] flex items-center gap-3.5 active:bg-white/10">
+            <svg class="w-[22px] h-[22px] text-white shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4 8V5.5A1.5 1.5 0 015.5 4H8"/>
+              <path d="M16 4h2.5A1.5 1.5 0 0120 5.5V8"/>
+              <path d="M20 16v2.5a1.5 1.5 0 01-1.5 1.5H16"/>
+              <path d="M8 20H5.5A1.5 1.5 0 014 18.5V16"/>
+              <path d="M8.5 12.2l2.4 2.4 4.8-5.1"/>
+            </svg>
+            <span class="text-[15px] font-normal">收付款</span>
+            <span class="w-2 h-2 rounded-full bg-[#FA5151] ml-auto"></span>
+          </button>
+        </div>
+      ` : '';
+
+      return `
+        ${!isMe ? `
+          <header class="pt-[var(--safe-top)] px-4 h-[calc(var(--safe-top)+48px)] bg-[#EDEDED] flex items-center justify-between shrink-0 relative">
+            <span class="w-8"></span>
+            <h1 class="text-[17px] font-semibold text-[#181818]">${titleText}</h1>
+            <button onclick="togglePlusMenu(event)" class="w-8 h-8 flex items-center justify-center rounded-full active:bg-black/10">
+              <svg class="w-[22px] h-[22px] text-[#181818]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+                <circle cx="12" cy="12" r="9.5"/>
+                <path stroke-linecap="round" d="M12 8v8M8 12h8"/>
+              </svg>
+            </button>
+            ${plusPopover}
+          </header>
+        ` : ''}
+
+        <main class="flex-1 overflow-y-auto no-scrollbar bg-[#EDEDED] flex flex-col">
+          ${bodyHtml}
+        </main>
+
+        <!-- Authentic 4-Tab iOS WeChat Bottom Bar -->
+        <nav class="bg-[#F7F7F7] border-t border-[#E5E5E5] grid grid-cols-4 pt-1.5 pb-[calc(var(--safe-bottom)+6px)] shrink-0">
+          ${renderBottomTab('chats', '聊天', `<svg class="w-[24px] h-[24px]" viewBox="0 0 24 24" fill="${app.activeTab==='chats'?'#07C160':'none'}" stroke="${app.activeTab==='chats'?'#07C160':'#181818'}" stroke-width="1.6"><path stroke-linecap="round" stroke-linejoin="round" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.86 9.86 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/></svg>`)}
+          ${renderBottomTab('contacts', '通訊錄', `<svg class="w-[24px] h-[24px]" viewBox="0 0 24 24" fill="${app.activeTab==='contacts'?'#07C160':'none'}" stroke="${app.activeTab==='contacts'?'#07C160':'#181818'}" stroke-width="1.6"><path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>`)}
+          ${renderBottomTab('discover', '發現', `<svg class="w-[24px] h-[24px]" viewBox="0 0 24 24" fill="none" stroke="${app.activeTab==='discover'?'#07C160':'#181818'}" stroke-width="1.6"><circle cx="12" cy="12" r="9"/><path stroke-linecap="round" stroke-linejoin="round" d="M14.8 9.2l-1.6 4-4 1.6 1.6-4 4-1.6z"/></svg>`)}
+          ${renderBottomTab('me', '我', `<svg class="w-[24px] h-[24px]" viewBox="0 0 24 24" fill="${app.activeTab==='me'?'#07C160':'none'}" stroke="${app.activeTab==='me'?'#07C160':'#181818'}" stroke-width="1.6"><path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>`)}
+        </nav>
+      `;
+    }
+
+    function renderBottomTab(id, label, iconSvg) {
+      const active = app.activeTab === id;
+      return `
+        <button onclick="setTab('${id}')" class="flex flex-col items-center justify-center gap-0.5">
+          ${iconSvg}
+          <span class="text-[10px] ${active ? 'text-[#07C160] font-medium' : 'text-[#181818]'}">${label}</span>
+        </button>
+      `;
+    }
+
+    // 2. SIMULATED VR-LIKE QR SCANNER SCREEN (掃描 — No Camera Permissions Needed)
+    function renderScannerScreen() {
+      const shop = VR_SHOPS[app.vrShopIndex] || VR_SHOPS[0];
+      return `
+        <div id="wx-vr-viewport" class="flex-1 bg-[#141414] relative flex flex-col overflow-hidden text-white touch-none select-none cursor-grab active:cursor-grabbing">
+          <!-- Simulated VR Shop Counter Backdrop (Drags smoothly when aiming) -->
+          <div id="wx-vr-stage" class="absolute inset-[-120px] flex items-center justify-center pointer-events-none" style="background: radial-gradient(circle at 50% 35%, #3B332C 0%, #1C1917 60%, #0E0D0C 100%);">
+            <!-- Soft Out-of-Focus Shop Counter Shelf & Warm Lights -->
+            <div class="absolute top-[22%] left-[18%] w-24 h-24 rounded-full bg-amber-300/15 blur-2xl"></div>
+            <div class="absolute top-[20%] right-[20%] w-28 h-28 rounded-full bg-emerald-400/10 blur-2xl"></div>
+            <div class="absolute bottom-0 inset-x-0 h-[36%] bg-gradient-to-b from-[#3E3127] to-[#231B15] border-t border-white/10"></div>
+
+            <!-- Authentic Green WeChat Pay Acrylic Tabletop QR Stand -->
+            <div onclick="event.stopPropagation(); triggerVrQrScan();"
+              class="pointer-events-auto cursor-pointer relative z-10 w-[156px] rounded-[12px] bg-[#07C160] p-2.5 shadow-[0_24px_50px_rgba(0,0,0,0.65)] border border-white/25 flex flex-col items-center">
+              <!-- Stand Top Title -->
+              <div class="text-[11px] font-semibold text-white tracking-wide mb-1.5 flex items-center gap-1">
+                <span class="w-3.5 h-3.5 rounded-full bg-white text-[#07C160] text-[9px] font-bold inline-flex items-center justify-center">✓</span>
+                <span>微信支付</span>
+              </div>
+
+              <!-- White Inner QR Plaque -->
+              <div class="w-full bg-white rounded-[8px] p-2.5 flex flex-col items-center relative">
+                <div class="text-[11px] font-semibold text-[#181818] truncate max-w-full mb-1.5">${shop.name}</div>
+                <div id="wx-vr-stand-qr" class="w-[104px] h-[104px] flex items-center justify-center"></div>
+                ${shop.amount ? `<div class="mt-1 text-[11px] font-bold text-[#181818]">${shop.currency === 'CNY' ? '¥' : 'HK$'}${shop.amount}</div>` : ''}
+
+                <!-- Authentic WeChat Green Lock-On Arrow Dot (Appears on scan) -->
+                <div id="wx-qr-lock-dot" class="hidden wx-qr-lock-dot absolute top-1/2 left-1/2 w-10 h-10 rounded-full bg-[#07C160] border-[3px] border-white shadow-xl flex items-center justify-center">
+                  <svg class="w-5 h-5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.6"><path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14m-5-5l5 5-5 5"/></svg>
+                </div>
+              </div>
+
+              <!-- Stand Base Footer -->
+              <div class="mt-1.5 text-[10px] text-white/90">掃描二維碼付款</div>
+              <div class="w-20 h-2 bg-black/35 rounded-full blur-[2px] absolute -bottom-3"></div>
+            </div>
+          </div>
+
+          <!-- Top WeChat Scanner Header -->
+          <header class="relative z-20 pt-[var(--safe-top)] px-4 h-[calc(var(--safe-top)+52px)] flex items-center justify-between bg-gradient-to-b from-black/60 to-transparent">
+            <button onclick="goBack()" class="w-9 h-9 rounded-full bg-black/35 flex items-center justify-center text-white text-[24px]">‹</button>
+            <span class="text-[16px] font-medium">掃描</span>
+            <button onclick="switchVrShop()" class="px-2.5 py-1 rounded-full bg-black/45 border border-white/20 text-[12px] text-white/95 active:bg-white/20">
+              切換商戶
+            </button>
+          </header>
+
+          <!-- Center Scanner Reticle & Glowing Green Beam -->
+          <div class="relative z-10 flex-1 flex flex-col items-center justify-center px-8 pointer-events-none">
+            <div id="wx-vr-reticle" class="w-[240px] h-[240px] rounded-2xl border border-white/25 relative overflow-hidden transition-colors duration-200">
+              <div class="wx-scan-beam w-full"></div>
+            </div>
+            <p id="wx-vr-hint" class="mt-5 text-[13px] text-white/90 bg-black/45 px-3.5 py-1.5 rounded-full backdrop-blur-sm">
+              拖動畫面對準商戶二維碼（或直接點擊二維碼）
+            </p>
+            <p class="mt-1.5 text-[11px] text-white/65">${shop.badge}</p>
+          </div>
+
+          <!-- Bottom WeChat Scanner Controls -->
+          <footer class="relative z-20 px-8 pb-[calc(var(--safe-bottom)+28px)] pt-4 bg-gradient-to-t from-black/75 to-transparent flex items-center justify-between">
+            <button onclick="openMoneyCode()" class="flex flex-col items-center gap-1.5 active:opacity-70">
+              <div class="w-11 h-11 rounded-full bg-white/15 flex items-center justify-center">
+                <svg class="w-5 h-5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4h6v6H4V4zm10 0h6v6h-6V4zM4 14h6v6H4v-6zm10 3h2m4 0h-2m0 0v-3m0 3v3"/></svg>
+              </div>
+              <span class="text-[12px] text-white/85">我的二維碼</span>
+            </button>
+
+            <button onclick="openAlbumSheet()" class="flex flex-col items-center gap-1.5 active:opacity-70">
+              <div class="w-11 h-11 rounded-full bg-white/15 flex items-center justify-center">
+                <svg class="w-5 h-5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10" r="1.5"/><path stroke-linecap="round" stroke-linejoin="round" d="M21 15l-5-5-7 7"/></svg>
+              </div>
+              <span class="text-[12px] text-white/85">相簿</span>
+            </button>
+          </footer>
+        </div>
+      `;
+    }
+
+    // 3. FLOW A: PAY TO MERCHANT AMOUNT SCREEN (商戶收款) — Exact Official Reference
+    function renderPayInputScreen() {
+      const valid = parseFloat(app.amountInput) > 0;
+      const prefix = app.currency === 'CNY' ? '¥' : 'HK$';
+      const hkdConv = app.currency === 'CNY' && valid
+        ? `約 HK$${formatMoney(parseFloat(app.amountInput) * HKD_PER_CNY)}（參考匯率 1 CNY = ${HKD_PER_CNY} HKD）`
+        : '';
+
+      return `
+        <div class="flex-1 bg-[#EDEDED] flex flex-col overflow-hidden anim-push">
+          <!-- Header: × | 商戶收款 | ••• -->
+          <header class="pt-[var(--safe-top)] px-4 h-[calc(var(--safe-top)+48px)] flex items-center justify-between shrink-0">
+            <button onclick="goBack()" class="w-8 h-8 flex items-center justify-start text-[24px] text-[#181818]">×</button>
+            <span class="text-[16px] font-semibold text-[#181818]">商戶收款</span>
+            <button onclick="showToast('商戶收款')" class="w-8 h-8 flex items-center justify-end text-[16px] text-[#181818] tracking-widest">•••</button>
+          </header>
+
+          <!-- Merchant Name + Official Green Circular Storefront Icon -->
+          <div class="px-6 pt-3 pb-5 flex items-center justify-between shrink-0">
+            <div class="min-w-0 pr-3">
+              <div class="text-[18px] font-medium text-[#181818] truncate">${app.merchantName}</div>
+            </div>
+            <div class="w-[46px] h-[46px] rounded-full bg-[#07C160] flex items-center justify-center shrink-0">
+              <svg class="w-6 h-6 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M4 9l1.5-4h13L20 9"/>
+                <path d="M4 9v1.5a2.5 2.5 0 005 0V9m0 1.5a2.5 2.5 0 005 0V9m0 1.5a2.5 2.5 0 005 0V9"/>
+                <path d="M5.5 13v6.5h13V13"/>
+                <path d="M9.5 19.5V15h5v4.5"/>
+              </svg>
+            </div>
+          </div>
+
+          <!-- White Rounded Amount Sheet -->
+          <div class="flex-1 bg-white rounded-t-[16px] px-6 pt-6 flex flex-col">
+            <div class="flex items-baseline border-b border-[#EFEFEF] pb-3.5 min-h-[60px]">
+              <span class="text-[28px] font-bold text-[#181818] mr-2">${prefix}</span>
+              <span id="wx-amt-val" class="text-[44px] font-bold text-[#181818] leading-none tracking-tight">${app.amountInput}</span>
+              ${!app.amountLocked ? '<span class="wx-cursor inline-block w-[2px] h-[38px] bg-[#07C160] ml-1 self-center"></span>' : ''}
+            </div>
+
+            <div id="wx-cny-conv" class="text-[12px] text-[#888888] mt-2 min-h-[16px]">${hkdConv}</div>
+
+            <div class="mt-2">
+              <button onclick="openRemarkModal()" class="text-[13px] text-[#576B95] active:opacity-60">
+                ${app.remark ? `備註：${app.remark}` : '新增備註'}
+              </button>
+            </div>
+          </div>
+
+          <!-- Official WeChat Custom Numeric Keypad -->
+          <div class="bg-[#F7F7F7] px-2 pt-2 pb-[calc(var(--safe-bottom)+8px)] grid grid-cols-4 gap-1.5 shrink-0 border-t border-[#E5E5E5]">
+            <button onclick="pressAmountKey('1')" class="wx-key h-[52px] bg-white rounded-[6px] text-[22px] font-medium text-[#181818]">1</button>
+            <button onclick="pressAmountKey('2')" class="wx-key h-[52px] bg-white rounded-[6px] text-[22px] font-medium text-[#181818]">2</button>
+            <button onclick="pressAmountKey('3')" class="wx-key h-[52px] bg-white rounded-[6px] text-[22px] font-medium text-[#181818]">3</button>
+            <button onclick="pressAmountKey('back')" class="wx-key h-[52px] bg-white rounded-[6px] flex items-center justify-center text-[#181818]">
+              <svg class="w-6 h-6" viewBox="0 0 24 24" fill="currentColor"><path d="M21 5H8.83a2 2 0 00-1.42.59L2 11l5.41 5.41a2 2 0 001.42.59H21a1 1 0 001-1V6a1 1 0 00-1-1zm-4.29 8.71a1 1 0 01-1.42 0L13.5 11.91l-1.79 1.8a1 1 0 01-1.42-1.42L12.09 10.5l-1.8-1.79a1 1 0 011.42-1.42l1.79 1.8 1.79-1.8a1 1 0 011.42 1.42l-1.8 1.79 1.8 1.79a1 1 0 010 1.42z"/></svg>
+            </button>
+
+            <button onclick="pressAmountKey('4')" class="wx-key h-[52px] bg-white rounded-[6px] text-[22px] font-medium text-[#181818]">4</button>
+            <button onclick="pressAmountKey('5')" class="wx-key h-[52px] bg-white rounded-[6px] text-[22px] font-medium text-[#181818]">5</button>
+            <button onclick="pressAmountKey('6')" class="wx-key h-[52px] bg-white rounded-[6px] text-[22px] font-medium text-[#181818]">6</button>
+
+            <button id="wx-pay-submit" onclick="openPinSheet()" ${valid ? '' : 'disabled'}
+              class="${valid ? 'wx-pay-btn bg-[#07C160]' : 'bg-[#95EC69]'} row-span-3 rounded-[6px] text-white text-[18px] font-medium flex items-center justify-center transition">
+              付款
+            </button>
+
+            <button onclick="pressAmountKey('7')" class="wx-key h-[52px] bg-white rounded-[6px] text-[22px] font-medium text-[#181818]">7</button>
+            <button onclick="pressAmountKey('8')" class="wx-key h-[52px] bg-white rounded-[6px] text-[22px] font-medium text-[#181818]">8</button>
+            <button onclick="pressAmountKey('9')" class="wx-key h-[52px] bg-white rounded-[6px] text-[22px] font-medium text-[#181818]">9</button>
+
+            <button onclick="pressAmountKey('0')" class="wx-key col-span-2 h-[52px] bg-white rounded-[6px] text-[22px] font-medium text-[#181818]">0</button>
+            <button onclick="pressAmountKey('.')" class="wx-key h-[52px] bg-white rounded-[6px] text-[22px] font-medium text-[#181818]">.</button>
+          </div>
+        </div>
+      `;
+    }
+
+    // 4. FLOW B: PAYMENT CODE SCREEN (收付款) — Exact Official Reference
+    function renderMoneyCodeScreen() {
+      const methodLabel = app.paymentMethod === 'balance' ? '餘額' : 'Visa 信用卡 (8821)';
+      return `
+        <div class="flex-1 bg-[#07C160] flex flex-col overflow-y-auto no-scrollbar anim-push">
+          <!-- Top Green Header -->
+          <header class="pt-[var(--safe-top)] px-4 h-[calc(var(--safe-top)+48px)] flex items-center justify-between text-white shrink-0">
+            <button onclick="goBack()" class="w-8 h-8 flex items-center justify-start text-[26px] leading-none">‹</button>
+            <span class="text-[17px] font-medium">收付款</span>
+            <button onclick="toggleCodeRegion()" class="text-[12px] bg-white/15 px-2.5 py-1 rounded-full active:bg-white/25">
+              ${app.codeRegion === 'HKD' ? '香港 (HK$)' : '內地 (¥)'}
+            </button>
+          </header>
+
+          <div class="px-3.5 pt-2 pb-[calc(var(--safe-bottom)+24px)] space-y-3">
+            <!-- White Payment Code Card -->
+            <div class="bg-white rounded-[10px] overflow-hidden shadow-md">
+              <!-- Card Header: Green 4-Corner Checkmark + 向商戶付款 + ••• -->
+              <div class="px-4 h-[48px] bg-[#FAFAFA] border-b border-[#F0F0F0] flex items-center justify-between">
+                <div class="flex items-center gap-2 text-[#07C160] text-[15px] font-medium">
+                  <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M4 8V5.5A1.5 1.5 0 015.5 4H8"/>
+                    <path d="M16 4h2.5A1.5 1.5 0 0120 5.5V8"/>
+                    <path d="M20 16v2.5a1.5 1.5 0 01-1.5 1.5H16"/>
+                    <path d="M8 20H5.5A1.5 1.5 0 014 18.5V16"/>
+                    <path d="M8.5 12.2l2.4 2.4 4.8-5.1"/>
+                  </svg>
+                  <span>向商戶付款</span>
+                </div>
+                <button onclick="refreshMumCode()" class="text-[#888888] tracking-widest text-[14px] px-1 active:opacity-50">•••</button>
+              </div>
+
+              <!-- Light Gray Prompt + 1D Barcode + QR Code -->
+              <div id="code-refresh-area" class="px-4 pt-4 pb-5 text-center transition-opacity duration-200">
+                <button id="barcode-digits-label" onclick="toggleRevealDigits()" class="mb-2.5 text-[12px] text-[#999999] tracking-wide font-mono">
+                  ${getBarcodeDisplayText()}
+                </button>
+
+                <div onclick="handleDirectCodeTap()" class="cursor-pointer w-full flex items-center justify-center mb-5">
+                  <canvas id="mum-barcode-canvas" class="block mx-auto"></canvas>
+                </div>
+
+                <div onclick="handleDirectCodeTap()" class="cursor-pointer flex justify-center">
+                  <div id="mum-qr-box" class="w-[176px] h-[176px]"></div>
+                </div>
+              </div>
+
+              <!-- Thin Divider + Payment Method Footer Row -->
+              <button onclick="openMethodSheet('moneyCode')" class="w-full border-t border-[#EFEFEF] px-4 py-3.5 flex items-center justify-between active:bg-gray-50">
+                <div class="flex items-center gap-3">
+                  ${app.paymentMethod === 'balance'
+                    ? '<span class="w-6 h-6 rounded-full bg-[#F7C631] text-white text-[13px] font-bold flex items-center justify-center shrink-0">¥</span>'
+                    : '<span class="w-6 h-6 rounded-full bg-[#1A1F71] text-white text-[9px] font-bold flex items-center justify-center shrink-0">V</span>'}
+                  <div class="text-left">
+                    <div class="text-[15px] font-medium text-[#181818] leading-tight">${methodLabel}</div>
+                    <div class="text-[12px] text-[#999999] mt-0.5">優先使用此付款方式</div>
+                  </div>
+                </div>
+                <svg class="w-4 h-4 text-[#B2B2B2]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+              </button>
+            </div>
+
+            <!-- Below White Card: Official Green Background Menu Rows -->
+            <div class="bg-white/10 rounded-[10px] divide-y divide-white/15 text-white">
+              <button onclick="showToast('二維碼收款')" class="w-full px-4 h-[52px] flex items-center justify-between active:bg-white/10">
+                <div class="flex items-center gap-3">
+                  <!-- Money Bag Icon -->
+                  <svg class="w-5 h-5 text-white/95" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M9 5h6l-1.5 3h-3L9 5z"/>
+                    <path d="M6.5 14.5C6.5 10.5 9 8 12 8s5.5 2.5 5.5 6.5a4.5 4.5 0 01-4.5 4.5h-2a4.5 4.5 0 01-4.5-4.5z"/>
+                    <path d="M12 11.5v4M10.5 13.5h3"/>
+                  </svg>
+                  <span class="text-[15px]">二維碼收款</span>
+                </div>
+                <span class="text-white/60 text-[18px]">›</span>
+              </button>
+
+              <button onclick="showToast('讚賞碼')" class="w-full px-4 h-[52px] flex items-center justify-between active:bg-white/10">
+                <div class="flex items-center gap-3">
+                  <!-- Thumbs-Up / Reward Icon -->
+                  <svg class="w-5 h-5 text-white/95" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M14 9V5a3 3 0 00-3-3l-4 9v11h11.28a2 2 0 002-1.7l1.38-9a2 2 0 00-2-2.3H14z"/>
+                    <path d="M7 22H4a2 2 0 01-2-2v-7a2 2 0 012-2h3"/>
+                  </svg>
+                  <span class="text-[15px]">讚賞碼</span>
+                </div>
+                <span class="text-white/60 text-[18px]">›</span>
+              </button>
+
+              <button onclick="showToast('群收款')" class="w-full px-4 h-[52px] flex items-center justify-between active:bg-white/10">
+                <div class="flex items-center gap-3">
+                  <!-- Split Bill / Receipt Icon -->
+                  <svg class="w-5 h-5 text-white/95" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M5 3v18l2.5-1.5L10 21l2-1.5L14 21l2.5-1.5L19 21V3H5z"/>
+                    <path d="M9 8h6M9 12h6M9 16h4"/>
+                  </svg>
+                  <span class="text-[15px]">群收款</span>
+                </div>
+                <span class="text-white/60 text-[18px]">›</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // 5. AUTHENTIC PAYMENT SUCCESS RECEIPT SCREEN (支付成功) — Exact Official Reference
+    function renderReceiptScreen() {
+      const r = app.lastReceipt || { merchant: 'We Store禮品店', currency: 'HKD', origAmount: 9.99, hkdAmount: 9.99, method: '餘額' };
+      const primaryAmt = r.currency === 'CNY'
+        ? `¥ ${formatMoney(r.origAmount)}`
+        : `HK$${formatMoney(r.hkdAmount)}`;
+
+      return `
+        <div class="flex-1 bg-white flex flex-col items-center justify-between px-6 pt-[calc(var(--safe-top)+36px)] pb-[calc(var(--safe-bottom)+48px)] anim-pop">
+          <div class="w-full flex flex-col items-center text-center">
+            <!-- Top Centered Inline Row: Small Green WeChat Pay Bubble-Checkmark + 支付成功 -->
+            <div class="flex items-center justify-center gap-1.5 mb-14">
+              <svg class="w-[20px] h-[20px] text-[#07C160]" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M12 3C6.8 3 2.5 6.6 2.5 11.1c0 2.4 1.2 4.5 3.1 6l-.8 2.9 3.1-1.4c1.3.4 2.7.6 4.1.6 5.2 0 9.5-3.6 9.5-8.1S17.2 3 12 3zm-1.1 10.9L7.6 10.6l1.3-1.3 2 2 4.5-4.5 1.3 1.3-5.8 5.8z"/>
+              </svg>
+              <span class="text-[16px] font-medium text-[#07C160]">支付成功</span>
+            </div>
+
+            <!-- Middle: Merchant Name + Large Bold Amount -->
+            <div class="text-[16px] text-[#181818] mb-2">${r.merchant}</div>
+            <div class="text-[40px] font-bold text-[#181818] tracking-tight leading-none">${primaryAmt}</div>
+
+            ${r.currency === 'CNY' ? `
+              <div class="w-full max-w-[300px] mt-10 pt-4 border-t border-[#EFEFEF] space-y-2 text-[13px]">
+                <div class="flex items-center justify-between">
+                  <span class="text-[#7F7F7F]">折合港幣</span>
+                  <span class="text-[#7F7F7F]">HK$ ${formatMoney(r.hkdAmount)}</span>
+                </div>
+                <div class="flex items-center justify-between">
+                  <span class="text-[#7F7F7F]">匯率</span>
+                  <span class="text-[#7F7F7F]">1 CNY = ${HKD_PER_CNY} HKD</span>
+                </div>
+              </div>
+            ` : ''}
+          </div>
+
+          <!-- Bottom Light-Gray Rounded Button (#F2F2F2) with Green Bold Text 完成 -->
+          <button onclick="finishReceipt()"
+            class="w-[184px] h-[44px] rounded-[6px] bg-[#F2F2F2] active:bg-[#E5E5E5] text-[#07C160] text-[16px] font-semibold transition">
+            完成
+          </button>
+        </div>
+      `;
+    }
+
+    // 6. SERVICES, WALLET & CHAT DETAIL SCREENS
+    function renderServicesScreen() {
+      return `
+        <div class="flex-1 bg-[#EDEDED] flex flex-col anim-push">
+          <header class="pt-[var(--safe-top)] px-4 h-[calc(var(--safe-top)+48px)] flex items-center justify-between">
+            <button onclick="goBack()" class="text-[26px] text-[#181818] px-1">‹</button>
+            <span class="text-[17px] font-semibold text-[#181818]">支付與服務</span>
+            <span class="w-6"></span>
+          </header>
+          <div class="px-2.5 pt-2">
+            <div class="bg-[#07C160] rounded-[10px] py-7 px-4 text-white grid grid-cols-2 gap-4">
+              <button onclick="openMoneyCode()" class="flex flex-col items-center gap-2 active:opacity-80">
+                <svg class="w-8 h-8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M4 8V5.5A1.5 1.5 0 015.5 4H8M16 4h2.5A1.5 1.5 0 0120 5.5V8M20 16v2.5a1.5 1.5 0 01-1.5 1.5H16M8 20H5.5A1.5 1.5 0 014 18.5V16M8.5 12.2l2.4 2.4 4.8-5.1"/>
+                </svg>
+                <span class="text-[15px] font-medium">收付款</span>
+              </button>
+              <button onclick="openWallet()" class="flex flex-col items-center gap-2 active:opacity-80">
+                <svg class="w-8 h-8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="3" y="6" width="18" height="13" rx="2"/>
+                  <path d="M16 12.5h5"/>
+                </svg>
+                <span class="text-[15px] font-medium">錢包</span>
+                <span class="text-[12px] text-white/80">HK$${formatMoney(app.balanceHKD)}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderWalletScreen() {
+      return `
+        <div class="flex-1 bg-[#EDEDED] flex flex-col anim-push overflow-hidden">
+          <header class="pt-[var(--safe-top)] px-4 h-[calc(var(--safe-top)+48px)] flex items-center justify-between border-b border-[#E5E5E5] shrink-0">
+            <button onclick="goBack()" class="text-[26px] text-[#181818] px-1">‹</button>
+            <span class="text-[17px] font-semibold text-[#181818]">錢包</span>
+            <span class="w-6"></span>
+          </header>
+          <main class="flex-1 overflow-y-auto no-scrollbar">
+            <div class="bg-white divide-y divide-[#EFEFEF]">
+              <div class="px-4 py-4 flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                  <span class="w-7 h-7 rounded-full bg-[#F7C631] text-white text-[14px] font-bold flex items-center justify-center">¥</span>
+                  <span class="text-[16px]">餘額</span>
+                </div>
+                <span class="text-[17px] font-semibold">HK$${formatMoney(app.balanceHKD)}</span>
+              </div>
+              <div class="px-4 py-4 flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                  <span class="w-7 h-7 rounded-full bg-[#1A1F71] text-white text-[10px] font-bold flex items-center justify-center">V</span>
+                  <span class="text-[16px]">銀行卡</span>
+                </div>
+                <span class="text-[13px] text-[#888888]">Visa (8821)</span>
+              </div>
+            </div>
+            <div class="mt-2.5 bg-white">
+              <div class="px-4 py-3 border-b border-[#EFEFEF] text-[14px] font-medium text-[#888888]">交易記錄</div>
+              ${app.transactions.length === 0 ? `
+                <div class="py-10 text-center text-[14px] text-[#B2B2B2]">暫無交易記錄</div>
+              ` : `
+                <div class="divide-y divide-[#EFEFEF]">
+                  ${app.transactions.map(tx => `
+                    <div class="px-4 py-3.5 flex items-center justify-between">
+                      <div>
+                        <div class="text-[15px] text-[#181818]">${tx.merchant}</div>
+                        <div class="text-[12px] text-[#999999] mt-0.5">${tx.time} · ${tx.method}</div>
+                      </div>
+                      <span class="text-[16px] font-semibold text-[#181818]">-HK$${formatMoney(tx.hkdAmount)}</span>
+                    </div>
+                  `).join('')}
+                </div>
+              `}
+            </div>
+          </main>
+        </div>
+      `;
+    }
+
+    function renderChatDetailScreen() {
+      return `
+        <div class="flex-1 bg-[#EDEDED] flex flex-col anim-push">
+          <header class="pt-[var(--safe-top)] px-4 h-[calc(var(--safe-top)+48px)] flex items-center justify-between border-b border-[#E5E5E5]">
+            <button onclick="goBack()" class="text-[26px] text-[#181818] px-1">‹</button>
+            <span class="text-[17px] font-semibold text-[#181818]">WeChat Team</span>
+            <span class="w-6"></span>
+          </header>
+          <div class="flex-1 p-4 space-y-4">
+            <div class="text-center text-[12px] text-[#B2B2B2]">10:00</div>
+            <div class="flex items-start gap-2.5">
+              <div class="w-10 h-10 rounded-[6px] bg-[#07C160] flex items-center justify-center text-white font-bold shrink-0">W</div>
+              <div class="bg-white rounded-[8px] px-3.5 py-2.5 text-[15px] text-[#181818] max-w-[75%] shadow-sm">
+                WeChat Team 歡迎你。很高興為你服務。
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // Boot App
+    window.addEventListener('DOMContentLoaded', () => {
+      render();
+    });
+  </script>
+</body>
+</html>
